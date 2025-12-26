@@ -14,7 +14,29 @@ const Cart = () => {
     url
   } = useContext(StoreContext);
 
-  const navigate=useNavigate();
+  const navigate = useNavigate();
+
+  const formatCurrency = (value) =>
+    new Intl.NumberFormat("en-US", {
+      style: "currency",
+      currency: "USD",
+      minimumFractionDigits: 2,
+    }).format(value || 0);
+
+  const isCartEmpty = getTotalCartAmount() === 0;
+
+  // Show a simple empty state when no items are in the cart
+  if (isCartEmpty) {
+    return (
+      <div className="cart">
+        <div className="cart-empty">
+          <h2>Your cart is empty</h2>
+          <p>Add items to your cart to proceed to checkout.</p>
+          <button className="browse-btn" onClick={() => navigate("/")}>Browse Menu</button>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="cart">
@@ -34,14 +56,16 @@ const Cart = () => {
             return (
               <div>
                 <div className="cart-items-title cart-items-item">
-                  <img src={url+"/images/"+item.image} alt="" />
+                  <img src={url+"/images/"+item.image} alt={item.name} />
                   <p>{item.name}</p>
-                  <p>${item.price}</p>
-                  <p>{cartItems[item._id]}</p>
-                  <p>${item.price * cartItems[item._id]}</p>
-                  <p onClick={() => removeFromCart(item._id)} className="cross">
-                    x
-                  </p>
+                  <p>{formatCurrency(item.price)}</p>
+                  <div className="qty-control">
+                    <button aria-label="Decrease quantity" onClick={() => removeFromCart(item._id)}>−</button>
+                    <span>{cartItems[item._id]}</span>
+                    <button aria-label="Increase quantity" onClick={() => addToCart(item._id)}>+</button>
+                  </div>
+                  <p>{formatCurrency(item.price * cartItems[item._id])}</p>
+                  <button onClick={() => removeFromCart(item._id)} className="cross" aria-label="Remove from cart">×</button>
                 </div>
                 <hr />
               </div>
@@ -55,17 +79,17 @@ const Cart = () => {
           <div>
             <div className="cart-total-details">
               <p>Subtotals</p>
-              <p>${getTotalCartAmount()}</p>
+              <p>{formatCurrency(getTotalCartAmount())}</p>
             </div>
             <hr />
             <div className="cart-total-details">
               <p>Delivery Fee</p>
-              <p>${getTotalCartAmount()===0?0:2}</p>
+              <p>{formatCurrency(getTotalCartAmount()===0?0:2)}</p>
             </div>
             <hr />
             <div className="cart-total-details">
               <b>Total</b>
-              <b>${getTotalCartAmount()===0?0:getTotalCartAmount()+2}</b>
+              <b>{formatCurrency(getTotalCartAmount()===0?0:getTotalCartAmount()+2)}</b>
             </div>
           </div>
           <button onClick={()=>navigate('/order')}>PROCEED TO CHECKOUT</button>

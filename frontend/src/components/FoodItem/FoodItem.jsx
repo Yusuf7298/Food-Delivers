@@ -10,7 +10,7 @@ const FoodItem = ({ id, name, price, description, image }) => {
     <div className="food-item">
       <div className="food-item-img-container">
         <img src={url+"/images/"+image} alt="" className="food-item-image" />
-        {!cartItems[id] ? (
+        {!cartItems || !cartItems[id] ? (
           <img
             className="add"
             onClick={() => addToCart(id)}

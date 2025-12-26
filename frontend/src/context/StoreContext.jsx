@@ -6,43 +6,61 @@ export const StoreContext = createContext(null);
 
 const StoreContextProvider = (props) => {
   const [cartItems, setCartItems] = useState({});
-  const url = "https://food-delivery-backend-5b6g.onrender.com";
+  const url = import.meta.env.VITE_API_URL || "http://localhost:4001";
   const [token, setToken] = useState("");
   const [food_list, setFoodList] = useState([]);
 
   const addToCart = async (itemId) => {
-    if (!cartItems[itemId]) {
-      setCartItems((prev) => ({ ...prev, [itemId]: 1 }));
-    } else {
-      setCartItems((prev) => ({ ...prev, [itemId]: prev[itemId] + 1 }));
-    }
-    if (token) {
-      const response=await axios.post(
+    const previous = cartItems;
+    const next = {
+      ...cartItems,
+      [itemId]: (cartItems[itemId] || 0) + 1,
+    };
+    setCartItems(next);
+
+    if (!token) return;
+
+    try {
+      const response = await axios.post(
         url + "/api/cart/add",
         { itemId },
         { headers: { token } }
       );
-      if(response.data.success){
-        toast.success("item Added to Cart")
-      }else{
-        toast.error("Something went wrong")
+
+      if (!response.data.success) {
+        throw new Error("Cart add failed");
       }
+      toast.success("Item added to cart");
+    } catch (error) {
+      setCartItems(previous);
+      toast.error("Unable to add item. Rolled back.");
     }
   };
 
   const removeFromCart = async (itemId) => {
-    setCartItems((prev) => ({ ...prev, [itemId]: prev[itemId] - 1 }));
-    if (token) {
-      const response= await axios.post(
+    const previous = cartItems;
+    const currentCount = cartItems[itemId] || 0;
+    if (currentCount <= 0) return;
+
+    const next = { ...cartItems, [itemId]: currentCount - 1 };
+    setCartItems(next);
+
+    if (!token) return;
+
+    try {
+      const response = await axios.post(
         url + "/api/cart/remove",
         { itemId },
         { headers: { token } }
       );
-      if(response.data.success){
-        toast.success("item Removed from Cart")
-      }else{
-        toast.error("Something went wrong")
+
+      if (!response.data.success) {
+        throw new Error("Cart remove failed");
       }
+      toast.success("Item removed from cart");
+    } catch (error) {
+      setCartItems(previous);
+      toast.error("Unable to remove item. Rolled back.");
     }
   };
 
@@ -50,8 +68,10 @@ const StoreContextProvider = (props) => {
     let totalAmount = 0;
     for (const item in cartItems) {
       if (cartItems[item] > 0) {
-        let itemInfo = food_list.find((product) => product._id === item);
-        totalAmount += itemInfo.price * cartItems[item];
+        const itemInfo = food_list.find((product) => product._id === item);
+        if (itemInfo && itemInfo.price) {
+          totalAmount += itemInfo.price * cartItems[item];
+        }
       }
     }
     return totalAmount;
@@ -67,12 +87,20 @@ const StoreContextProvider = (props) => {
   };
 
   const loadCardData = async (token) => {
-    const response = await axios.post(
-      url + "/api/cart/get",
-      {},
-      { headers: { token } }
-    );
-    setCartItems(response.data.cartData);
+    try {
+      const response = await axios.post(
+        url + "/api/cart/get",
+        {},
+        { headers: { token } }
+      );
+      if (response.data && response.data.success && response.data.cartData) {
+        setCartItems(response.data.cartData);
+      } else {
+        setCartItems({});
+      }
+    } catch (err) {
+      setCartItems({});
+    }
   };
 
   useEffect(() => {
@@ -85,6 +113,18 @@ const StoreContextProvider = (props) => {
     }
     loadData();
   }, []);
+
+  // Lightweight re-sync on window focus to reduce staleness
+  useEffect(() => {
+    const onFocus = () => {
+      if (token) {
+        fetchFoodList();
+        loadCardData(token);
+      }
+    };
+    window.addEventListener("focus", onFocus);
+    return () => window.removeEventListener("focus", onFocus);
+  }, [token]);
 
   const contextValue = {
     food_list,

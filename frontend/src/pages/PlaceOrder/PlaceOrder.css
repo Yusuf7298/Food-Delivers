@@ -22,9 +22,25 @@
     border-radius: 4px;
     outline-color: tomato;
 }
+.place-order-left select{
+    margin-bottom: 15px;
+    width: 100%;
+    padding: 10px;
+    border: 1px solid #c5c5c5;
+    border-radius: 4px;
+    outline-color: tomato;
+    background: white;
+}
 .place-order-left .multi-fields{
     display: flex;
     gap: 10px;
+}
+.phone-field{
+    display: flex;
+    gap: 10px;
+}
+.dial-select{
+    max-width: 140px;
 }
 .place-order-right{
     width: 100%;

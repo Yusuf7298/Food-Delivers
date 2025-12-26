@@ -8,6 +8,8 @@ const orderSchema = new mongoose.Schema({
   status: { type: String, default: "Food Processing" },
   date: { type: Date, default: Date.now() },
   payment: { type: Boolean, default: false },
+  acceptedBy: { type: String, default: null },
+  acceptedAt: { type: Date, default: null },
 });
 
 const orderModel =

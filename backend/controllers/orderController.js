@@ -1,12 +1,13 @@
 import orderModel from "../models/orderModel.js";
 import userModel from "../models/userModel.js";
 import Stripe from "stripe";
+import { emitOrderStatus, emitNewOrder } from "../socket.js";
 
-const stripe = new Stripe(process.env.STRIPE_SECRET_KEY);
+const stripe = new Stripe(process.env.STRIPE_SECRET_KEY || "");
 
 // placing user order for frontend
 const placeOrder = async (req, res) => {
-  const frontend_url = "https://food-delivery-frontend-s2l9.onrender.com";
+  const frontend_url = process.env.FRONTEND_URL || "http://localhost:5173";
   try {
     const newOrder = new orderModel({
       userId: req.body.userId,
@@ -16,6 +17,7 @@ const placeOrder = async (req, res) => {
     });
     await newOrder.save();
     await userModel.findByIdAndUpdate(req.body.userId, { cartData: {} });
+    emitNewOrder(newOrder);
 
     const line_items = req.body.items.map((item) => ({
       price_data: {
@@ -38,6 +40,22 @@ const placeOrder = async (req, res) => {
       },
       quantity: 1,
     });
+
+    // Dev mode: skip Stripe and go straight to verify
+    if (process.env.DEV_NO_PAYMENT === "true") {
+      return res.json({
+        success: true,
+        session_url: `${frontend_url}/verify?success=true&orderId=${newOrder._id}`,
+      });
+    }
+
+    if (!process.env.STRIPE_SECRET_KEY) {
+      return res.status(500).json({
+        success: false,
+        message:
+          "Stripe secret key is not configured. Set STRIPE_SECRET_KEY in backend .env, or enable DEV_NO_PAYMENT for local testing.",
+      });
+    }
 
     const session = await stripe.checkout.sessions.create({
       line_items: line_items,
@@ -101,11 +119,25 @@ const updateStatus = async (req, res) => {
   try {
     let userData = await userModel.findById(req.body.userId);
     if (userData && userData.role === "admin") {
-      await orderModel.findByIdAndUpdate(req.body.orderId, {
-        status: req.body.status,
+      const updatedOrder = await orderModel.findByIdAndUpdate(
+        req.body.orderId,
+        {
+          status: req.body.status,
+        },
+        { new: true }
+      );
+
+      if (!updatedOrder) {
+        return res.json({ success: false, message: "Order not found" });
+      }
+
+      emitOrderStatus(req.body.orderId, {
+        orderId: req.body.orderId,
+        status: updatedOrder.status,
       });
+
       res.json({ success: true, message: "Status Updated Successfully" });
-    }else{
+    } else {
       res.json({ success: false, message: "You are not an admin" });
     }
   } catch (error) {
@@ -114,4 +146,48 @@ const updateStatus = async (req, res) => {
   }
 };
 
-export { placeOrder, verifyOrder, userOrders, listOrders, updateStatus };
+const acceptOrder = async (req, res) => {
+  try {
+    const { orderId } = req.body;
+    const userData = await userModel.findById(req.body.userId);
+    if (!userData) {
+      return res.status(401).json({ success: false, message: "Unauthorized" });
+    }
+
+    const acceptedOrder = await orderModel.findOneAndUpdate(
+      { _id: orderId, status: "Food Processing", acceptedBy: null },
+      {
+        status: "Out for delivery",
+        acceptedBy: req.body.userId,
+        acceptedAt: new Date(),
+      },
+      { new: true }
+    );
+
+    if (!acceptedOrder) {
+      return res.status(409).json({
+        success: false,
+        message: "Order already accepted or not available",
+      });
+    }
+
+    emitOrderStatus(orderId, {
+      orderId,
+      status: acceptedOrder.status,
+    });
+
+    res.json({ success: true, data: acceptedOrder });
+  } catch (error) {
+    console.log(error);
+    res.status(500).json({ success: false, message: "Error" });
+  }
+};
+
+export {
+  placeOrder,
+  verifyOrder,
+  userOrders,
+  listOrders,
+  updateStatus,
+  acceptOrder,
+};

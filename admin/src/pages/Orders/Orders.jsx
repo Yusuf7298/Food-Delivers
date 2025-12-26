@@ -8,11 +8,30 @@ import { assets } from "../../assets/assets";
 import { useContext } from "react";
 import { StoreContext } from "../../context/StoreContext";
 import { useNavigate } from "react-router-dom";
+import { getSocket } from "../../lib/socket";
 
 const Orders = ({ url }) => {
   const navigate = useNavigate();
   const { token, admin } = useContext(StoreContext);
   const [orders, setOrders] = useState([]);
+  const [filterText, setFilterText] = useState("");
+  const [filterStatus, setFilterStatus] = useState("");
+
+  const matchesText = (order) => {
+    const haystack = [
+      order.address?.firstName,
+      order.address?.lastName,
+      order.address?.phone,
+      ...order.items.map(i => i.name),
+    ]
+      .filter(Boolean)
+      .join(" ")
+      .toLowerCase();
+    return haystack.includes(filterText.toLowerCase());
+  };
+
+  const matchesStatus = (order) =>
+    !filterStatus || order.status === filterStatus;
 
   const fetchAllOrder = async () => {
     const response = await axios.get(url + "/api/order/list", {
@@ -47,11 +66,69 @@ const Orders = ({ url }) => {
     fetchAllOrder();
   }, []);
 
+  useEffect(() => {
+    const socket = getSocket();
+    socket.emit("join-admin");
+
+    const handleNewOrder = (order) => {
+      setOrders((prev) => [order, ...prev]);
+    };
+
+    const handleStatus = (payload) => {
+      setOrders((prev) =>
+        prev.map((order) =>
+          order._id === payload.orderId
+            ? { ...order, status: payload.status }
+            : order
+        )
+      );
+    };
+
+    socket.on("order-created", handleNewOrder);
+    socket.on("order-status-updated", handleStatus);
+
+    return () => {
+      socket.off("order-created", handleNewOrder);
+      socket.off("order-status-updated", handleStatus);
+    };
+  }, []);
+
+  // Persist toolbar filters
+  useEffect(() => {
+    const savedText = localStorage.getItem("adminOrdersFilterText");
+    const savedStatus = localStorage.getItem("adminOrdersFilterStatus");
+    if (savedText !== null) setFilterText(savedText);
+    if (savedStatus !== null) setFilterStatus(savedStatus);
+  }, []);
+  useEffect(() => {
+    localStorage.setItem("adminOrdersFilterText", filterText);
+  }, [filterText]);
+  useEffect(() => {
+    localStorage.setItem("adminOrdersFilterStatus", filterStatus);
+  }, [filterStatus]);
+
   return (
     <div className="order add">
       <h3>Order Page</h3>
+      <div className="orders-toolbar">
+        <input
+          type="text"
+          placeholder="Search orders (name, phone, item)"
+          value={filterText}
+          onChange={(e) => setFilterText(e.target.value)}
+        />
+        <select
+          value={filterStatus}
+          onChange={(e) => setFilterStatus(e.target.value)}
+        >
+          <option value="">All statuses</option>
+          <option value="Food Processing">Food Processing</option>
+          <option value="Out for delivery">Out for delivery</option>
+          <option value="Delivered">Delivered</option>
+        </select>
+      </div>
       <div className="order-list">
-        {orders.map((order, index) => (
+        {orders.filter((o) => matchesText(o) && matchesStatus(o)).map((order, index) => (
           <div key={index} className="order-item">
             <img src={assets.parcel_icon} alt="" />
             <div>
@@ -83,6 +160,17 @@ const Orders = ({ url }) => {
             </div>
             <p>Items: {order.items.length}</p>
             <p>${order.amount}</p>
+            <span
+              className={`status-badge ${
+                order.status === "Delivered"
+                  ? "delivered"
+                  : order.status === "Out for delivery"
+                  ? "out"
+                  : "processing"
+              }`}
+            >
+              {order.status}
+            </span>
             <select
               onChange={(event) => statusHandler(event, order._id)}
               value={order.status}
