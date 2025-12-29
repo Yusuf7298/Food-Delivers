@@ -4,8 +4,11 @@
     align-items: center;
     padding: 8px 4%;
 }
-.navbar .logo{
-    width: max(10%,80px);
+.navbar h1{
+    font-size: 24px;
+    font-weight: 600;
+    color: orange;
+    cursor: pointer;
 }
 .navbar .profile{
     width: 40px;

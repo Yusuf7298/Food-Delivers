@@ -57,3 +57,25 @@ const removeFood = async (req, res) => {
 };
 
 export { addFood, listFood, removeFood };
+
+// search foods
+const searchFood = async (req, res) => {
+  try {
+    const q = (req.query.q || "").trim();
+    if (!q) {
+      return res.json({ success: true, data: [] });
+    }
+    const regex = new RegExp(q.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i");
+    const foods = await foodModel
+      .find({
+        $or: [{ name: regex }, { description: regex }, { category: regex }],
+      })
+      .limit(20);
+    res.json({ success: true, data: foods });
+  } catch (error) {
+    console.log(error);
+    res.json({ success: false, message: "Error" });
+  }
+};
+
+export { searchFood };

@@ -9,6 +9,8 @@ const StoreContextProvider = (props) => {
   const url = import.meta.env.VITE_API_URL || "http://localhost:4001";
   const [token, setToken] = useState("");
   const [food_list, setFoodList] = useState([]);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [searchResults, setSearchResults] = useState([]);
 
   const addToCart = async (itemId) => {
     const previous = cartItems;
@@ -86,6 +88,27 @@ const StoreContextProvider = (props) => {
     }
   };
 
+  const searchFoods = async (query) => {
+    const q = (query || "").trim();
+    setSearchQuery(q);
+    if (!q) {
+      setSearchResults([]);
+      return;
+    }
+    try {
+      const response = await axios.get(url + "/api/food/search", {
+        params: { q },
+      });
+      if (response.data.success) {
+        setSearchResults(response.data.data || []);
+      } else {
+        setSearchResults([]);
+      }
+    } catch (err) {
+      setSearchResults([]);
+    }
+  };
+
   const loadCardData = async (token) => {
     try {
       const response = await axios.post(
@@ -128,6 +151,10 @@ const StoreContextProvider = (props) => {
 
   const contextValue = {
     food_list,
+    searchQuery,
+    searchResults,
+    searchFoods,
+    setSearchQuery,
     cartItems,
     setCartItems,
     addToCart,

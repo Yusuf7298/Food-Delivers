@@ -3,45 +3,54 @@ import "./Footer.css";
 import { assets } from "../../assets/frontend_assets/assets";
 
 const Footer = () => {
+  const currentYear = new Date().getFullYear();
+
   return (
-    <div className="footer" id="footer">
+    <footer className="footer" id="footer" aria-label="Site footer">
       <div className="footer-content">
         <div className="footer-content-left">
-          <img src={assets.logo} alt="" />
-          <p>
-            Lorem ipsum dolor sit, amet consectetur adipisicing elit. Cumque
-            nostrum iure suscipit maiores non harum incidunt unde magnam
-            molestias ipsum qui vel aut natus aspernatur ipsa dignissimos,
-            numquam assumenda deserunt.
+          <h2 className="footer-brand">Family Food</h2>
+          <p className="footer-tagline">
+            Delicious meals delivered fresh to your door. Taste the comfort.
           </p>
-          <div className="footer-social-icons">
-            <img src={assets.facebook_icon} alt="" />
-            <img src={assets.twitter_icon} alt="" />
-            <img src={assets.linkedin_icon} alt="" />
+          <div className="footer-social-icons" aria-label="Social links">
+            <a href="#" aria-label="Visit our Facebook">
+              <img src={assets.facebook_icon} alt="Facebook" />
+            </a>
+            <a href="#" aria-label="Visit our Twitter">
+              <img src={assets.twitter_icon} alt="Twitter" />
+            </a>
+            <a href="#" aria-label="Visit our LinkedIn">
+              <img src={assets.linkedin_icon} alt="LinkedIn" />
+            </a>
           </div>
         </div>
-        <div className="footer-content-center">
+
+        <nav className="footer-content-center" aria-label="Footer navigation">
           <h2>Company</h2>
           <ul>
-            <li>Home</li>
-            <li>About us</li>
-            <li>Delivery</li>
-            <li>Privacy Policy</li>
+            <li><a href="#">Home</a></li>
+            <li><a href="#">About us</a></li>
+            <li><a href="#">Delivery</a></li>
+            <li><a href="#">Privacy Policy</a></li>
           </ul>
-        </div>
+        </nav>
+
         <div className="footer-content-right">
           <h2>Get in touch</h2>
           <ul>
-            <li>+92-308-4900522</li>
-            <li>contact@tomato.com</li>
+            <li>123 Wachemo, Family Food, Ethiopia</li>
+            <li><a href="mailto:anshakedija94@gmail.com">anshakedija94@gmail.com</a></li>
           </ul>
         </div>
       </div>
-      <hr />
+
+      <div className="footer-divider" />
+
       <p className="footer-copyright">
-        Copyright 2024 @ Tomato.com - All Right Reserved.
+        © {currentYear} Family Food — All rights reserved.
       </p>
-    </div>
+    </footer>
   );
 };
 

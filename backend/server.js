@@ -39,3 +39,4 @@ connectDB().then(() => {
     console.log(`Server Started on port: ${port}`);
   });
 });
+

@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import Navbar from "./components/Navbar/Navbar";
-import { Route, Routes } from "react-router-dom";
+import { Route, Routes, useLocation } from "react-router-dom";
 import Home from "./pages/Home/Home";
 import Cart from "./pages/Cart/Cart";
 import PlaceOrder from "./pages/PlaceOrder/PlaceOrder";
@@ -10,9 +10,11 @@ import { ToastContainer } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
 import Verify from "./pages/Verify/Verify";
 import MyOrders from "./pages/MyOrders/MyOrders";
-
 const App = () => {
   const [showLogin, setShowLogin] = useState(false);
+  const location = useLocation();
+  const hideFooter1 = location.pathname.startsWith("/myorders");
+  const hideFooter2 = location.pathname.startsWith("/cart");
   return (
     <>
       {showLogin ? <LoginPopup setShowLogin={setShowLogin} /> : <></>}
@@ -27,9 +29,8 @@ const App = () => {
           <Route path="/myorders" element={<MyOrders />} />
         </Routes>
       </div>
-      <Footer />
+      {!hideFooter1 && !hideFooter2 && <Footer />}
     </>
   );
 };
-
 export default App;

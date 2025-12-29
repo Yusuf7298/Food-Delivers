@@ -1,64 +1,94 @@
-import React, { useEffect, useState } from 'react'
-import './Sidebar.css'
-import { assets } from '../../assets/assets'
-import { NavLink } from 'react-router-dom'
+import React, { useContext, useEffect, useState } from "react";
+import { NavLink, useNavigate } from "react-router-dom";
+import { FiList, FiShoppingBag, FiPlusCircle, FiMenu } from "react-icons/fi";
+import { StoreContext } from "../../context/StoreContext";
+import { toast } from "react-toastify";
+import "./Sidebar.css";
 
 const Sidebar = () => {
+  const navigate = useNavigate();
+  const { token, admin, setToken, setAdmin } = useContext(StoreContext);
+
   const [collapsed, setCollapsed] = useState(false);
+
+
   useEffect(() => {
-    const saved = localStorage.getItem('adminSidebarCollapsed');
-    if (saved === 'true') setCollapsed(true);
+    setCollapsed(localStorage.getItem("adminSidebarCollapsed") === "true");
   }, []);
+
+  
   const toggleCollapsed = () => {
-    setCollapsed((c) => {
-      const next = !c;
-      localStorage.setItem('adminSidebarCollapsed', String(next));
-      return next;
+    setCollapsed(prev => {
+      localStorage.setItem("adminSidebarCollapsed", !prev);
+      return !prev;
     });
   };
 
+  // Logout
+  const logout = () => {
+    localStorage.removeItem("token");
+    localStorage.removeItem("admin");
+    setToken("");
+    setAdmin(false);
+    toast.success("Logout successfully");
+    navigate("/");
+  };
+
+  // Sidebar menu config (clean & reusable)
+  const menuItems = [
+    { to: "add", label: "Add Items", icon: <FiPlusCircle /> },
+    { to: "list", label: "List Items", icon: <FiList /> },
+    { to: "orders", label: "Orders", icon: <FiShoppingBag /> },
+  ];
+
   return (
-    <div className={`sidebar${collapsed ? ' collapsed' : ''}`}>
+    <aside className={`sidebar ${collapsed ? "collapsed" : ""}`}>
+      
+      {/* Header */}
       <div className="sidebar-header">
-        <span className="sidebar-title">Admin</span>
+        {!collapsed && <span className="sidebar-title">Admin</span>}
         <button
           type="button"
           className="toggle-btn"
           onClick={toggleCollapsed}
-          aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-          title={collapsed ? 'Expand' : 'Collapse'}
+          aria-label="Toggle sidebar"
         >
-          ☰
+          <FiMenu />
         </button>
       </div>
-      <div className="sidebar-options">
-        <NavLink
-          to='add'
-          className={({ isActive }) => `sidebar-option ${isActive ? 'active' : ''}`}
-          title="Add Items"
-        >
-          <img src={assets.add_icon} alt="Add" />
-          <p>Add Items</p>
-        </NavLink>
-        <NavLink
-          to='list'
-          className={({ isActive }) => `sidebar-option ${isActive ? 'active' : ''}`}
-          title="List Items"
-        >
-          <img src={assets.order_icon} alt="List" />
-          <p>List Items</p>
-        </NavLink>
-        <NavLink
-          to='orders'
-          className={({ isActive }) => `sidebar-option ${isActive ? 'active' : ''}`}
-          title="Orders"
-        >
-          <img src={assets.order_icon} alt="Orders" />
-          <p>Orders</p>
-        </NavLink>
-      </div>
-    </div>
-  )
-}
 
-export default Sidebar
+      {/* Navigation */}
+      <nav className="sidebar-options">
+        {menuItems.map(({ to, label, icon }) => (
+          <NavLink
+            key={to}
+            to={to}
+            className={({ isActive }) =>
+              `sidebar-option ${isActive ? "active" : ""}`
+            }
+            title={label}
+          >
+            {icon}
+            {!collapsed && <span>{label}</span>}
+          </NavLink>
+        ))}
+      </nav>
+
+      {/* Footer */}
+      <div className="sidebar-footer">
+        {token && admin ? (
+          <button className="logout-btn" onClick={logout}>
+            Logout
+          </button>
+        ) : (
+          <button className="logout-btn" onClick={() => navigate("/")}>
+            Login
+          </button>
+        )}
+      </div>
+    </aside>
+  );
+};
+
+export default Sidebar;
+

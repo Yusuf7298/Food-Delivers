@@ -1,4 +1,6 @@
 import React, { useContext, useState } from "react";
+import { FaShoppingCart, FaClipboardList, FaSearch, FaUserCircle } from "react-icons/fa";
+
 import "./Navbar.css";
 import { assets } from "../../assets/frontend_assets/assets";
 import { Link, useNavigate } from "react-router-dom";
@@ -7,7 +9,8 @@ import { toast } from "react-toastify";
 
 const Navbar = ({ setShowLogin }) => {
   const [menu, setMenu] = useState("home");
-  const { getTotalCartAmount, token, setToken } = useContext(StoreContext);
+  const [showSearch, setShowSearch] = useState(false);
+  const { getTotalCartAmount, token, setToken, searchQuery, setSearchQuery, searchFoods } = useContext(StoreContext);
   const navigate=useNavigate();
 
   const logout=()=>{
@@ -19,7 +22,7 @@ const Navbar = ({ setShowLogin }) => {
   return (
     <div className="navbar">
       <Link to="/">
-        <img src={assets.logo} alt="" className="logo" />
+        <h1>Family Food</h1>
       </Link>
       <ul className="navbar-menu">
         <Link
@@ -45,10 +48,26 @@ const Navbar = ({ setShowLogin }) => {
         </a>
       </ul>
       <div className="navbar-right">
-        <img src={assets.search_icon} alt="" />
+        <FaSearch className="icon" onClick={() => setShowSearch((s)=>!s)} />
+        {showSearch && (
+          <div className="navbar-search" role="search">
+            <input
+              type="text"
+              className="navbar-search-input"
+              placeholder="Search dishes, categories..."
+              value={searchQuery}
+              onChange={(e)=>setSearchQuery(e.target.value)}
+              onKeyDown={(e)=>{ if(e.key==='Enter'){ searchFoods(searchQuery); } }}
+            />
+            <button className="navbar-search-btn" onClick={()=>searchFoods(searchQuery)}>Search</button>
+            <button className="navbar-search-close" aria-label="Close search" onClick={()=>{ setShowSearch(false); setSearchQuery(""); searchFoods(""); }}>
+              <img src={assets.cross_icon} alt="Close" />
+            </button>
+          </div>
+        )}
         <div className="navbar-search-icon">
           <Link to="/cart">
-            <img src={assets.basket_icon} alt="" />
+          <FaShoppingCart className="icon" />
           </Link>
           <div className={getTotalCartAmount() === 0 ? "" : "dot"}></div>
         </div>
@@ -56,9 +75,9 @@ const Navbar = ({ setShowLogin }) => {
           <button onClick={() => setShowLogin(true)}>sign in</button>
         ) : (
           <div className="navbar-profile">
-            <img src={assets.profile_icon} alt="" />
+            <FaUserCircle className="profile-icon" />
             <ul className="nav-profile-dropdown">
-              <li onClick={()=>navigate("/myorders")}><img src={assets.bag_icon} alt="" /><p>Orders</p></li>
+              <li onClick={()=>navigate("/myorders")}><FaClipboardList /><p>Orders</p></li>
               <hr />
               <li onClick={logout}><img src={assets.logout_icon} alt="" /><p>Logout</p></li>
             </ul>

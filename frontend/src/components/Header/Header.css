@@ -20,6 +20,7 @@
     font-weight: 500;
     color: white;
     font-size: max(4.5vw,22px);
+    text-transform: capitalize;
 }
 .header-contents p{
     color: white;
@@ -27,8 +28,10 @@
 }
 .header-contents button{
     border: none;
-    color: #747474;
+    color: orange;
+    text-transform: capitalize;
     font-weight: 500;
+    cursor: pointer;
     padding: 1vw 2.3vw;
     background-color: white;
     font-size: max(1vw,13px);
